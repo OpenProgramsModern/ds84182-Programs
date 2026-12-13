@@ -1,4 +1,4 @@
-PORT_GPS = 8192
+local PORT_GPS = 8192
 
 local gps = {}
 local vector = require "libvec"
@@ -47,8 +47,8 @@ local function trilaterate( A, B, C )
 end
 
 local function narrow( p1, p2, fix )
-	local dist1 = math.abs( (p1 - fix.vPosition):length() - fix.nDistance )
-	local dist2 = math.abs( (p2 - fix.vPosition):length() - fix.nDistance )
+	local dist1 = math.abs( (p1 - fix.position):length() - fix.distance )
+	local dist2 = math.abs( (p2 - fix.position):length() - fix.distance )
 	
 	if math.abs(dist1 - dist2) < 0.01 then
 		return p1, p2
@@ -93,9 +93,9 @@ function gps.locate( timeout, modem, debug )
 		local e = {event.pull(timeout)}
 		if e[1] == "modem_message" then
 			-- We received a message from a modem
-			local address, from, port, distance, header = table.unpack(e,2,6)
+			local address, from, replyPort, distance, header = table.unpack(e,2,6)
 			local message = {table.unpack(e,7,#e)}
-			if address == modem.address and port == port and header == "GPS" then
+			if address == modem.address and replyPort == port and header == "GPS" then
 				-- Received the correct message from the correct modem: use it to determine position
 				if #message == 3 then
 					local fix = { position = vector.new( message[1], message[2], message[3] ), distance = distance }
@@ -169,7 +169,7 @@ function gps.host(x,y,z,modem)
 	-- Determine position
 	if not x then
 		-- Position is to be determined using locate		
-		x,y,z = gps.locate( 2, true )
+		x,y,z = gps.locate( 2, modem )
 		if not x then
 			print( "Could not locate, set position manually" )
 			if openedChannel then
@@ -183,7 +183,7 @@ function gps.host(x,y,z,modem)
 	-- Serve requests indefinately
 	local nServed = 0
 	while true do
-		local e = {event.pull(_nTimeout)}
+		local e = {event.pull()}
 		if e[1] == "modem_message" then
 			-- We received a message from a modem
 			local address, from, port, distance, header = table.unpack(e,2,6)
